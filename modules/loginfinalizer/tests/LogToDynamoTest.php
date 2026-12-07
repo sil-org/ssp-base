@@ -54,6 +54,75 @@ class LogToDynamoTest extends TestCase
         $this->assertSame('IDP entity ID not available', $item['IDP']);
     }
 
+    public function testBuildLogContents_PrefersCloudflareIp(): void
+    {
+        $item = $this->buildFilter()->buildLogContents(['Attributes' => []], [
+            'HTTP_CF_CONNECTING_IP' => '203.0.113.7',
+            'REMOTE_ADDR' => '10.0.0.1',
+        ]);
+
+        $this->assertSame('203.0.113.7', $item['IP']);
+    }
+
+    public function testBuildLogContents_FallsBackToRemoteAddr(): void
+    {
+        $item = $this->buildFilter()->buildLogContents(['Attributes' => []], [
+            'REMOTE_ADDR' => '2001:db8::1',
+        ]);
+
+        $this->assertSame('2001:db8::1', $item['IP']);
+    }
+
+    public function testBuildLogContents_IgnoresInvalidCloudflareIp(): void
+    {
+        $item = $this->buildFilter()->buildLogContents(['Attributes' => []], [
+            'HTTP_CF_CONNECTING_IP' => 'not-an-ip',
+            'REMOTE_ADDR' => '10.0.0.1',
+        ]);
+
+        $this->assertSame('10.0.0.1', $item['IP']);
+    }
+
+    public function testBuildLogContents_PrefersCloudflareIpOverXForwardedFor(): void
+    {
+        $item = $this->buildFilter()->buildLogContents(['Attributes' => []], [
+            'HTTP_CF_CONNECTING_IP' => '203.0.113.7',
+            'HTTP_X_FORWARDED_FOR' => '198.51.100.9',
+            'REMOTE_ADDR' => '10.0.0.1',
+        ]);
+
+        $this->assertSame('203.0.113.7', $item['IP']);
+    }
+
+    public function testResolveClientIp_UsesLastXForwardedForEntry(): void
+    {
+        $ip = LogToDynamo::resolveClientIp([
+            // left-most entry is client-supplied and could be forged
+            'HTTP_X_FORWARDED_FOR' => '1.1.1.1, 198.51.100.9',
+            'REMOTE_ADDR' => '10.0.0.1',
+        ]);
+
+        $this->assertSame('198.51.100.9', $ip);
+    }
+
+    public function testResolveClientIp_InvalidLastXForwardedForFallsBackToRemoteAddr(): void
+    {
+        $ip = LogToDynamo::resolveClientIp([
+            // never walk left to the client-supplied entry
+            'HTTP_X_FORWARDED_FOR' => '1.1.1.1, garbage',
+            'REMOTE_ADDR' => '10.0.0.1',
+        ]);
+
+        $this->assertSame('10.0.0.1', $ip);
+    }
+
+    public function testBuildLogContents_OmitsIpWhenUnavailable(): void
+    {
+        $item = $this->buildFilter()->buildLogContents(['Attributes' => []], []);
+
+        $this->assertArrayNotHasKey('IP', $item);
+    }
+
     public function testProcess_MissingConfig_NoOpsWithoutThrowing(): void
     {
         $filter = new LogToDynamo([], null);

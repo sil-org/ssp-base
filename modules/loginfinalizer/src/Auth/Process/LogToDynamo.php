@@ -19,6 +19,11 @@ use SimpleSAML\Module\loginfinalizer\SpEntityId;
  * was proxied through a Hub, that Hub's entity ID is logged separately in the
  * 'Hub' field (SpEntityId::resolveHub()); the field is omitted otherwise.
  *
+ * The user's IP address is logged in the 'IP' field (see resolveClientIp()):
+ * Cloudflare's CF-Connecting-IP header when present and valid, otherwise the
+ * last X-Forwarded-For entry, otherwise REMOTE_ADDR. The field is omitted if
+ * no address is available.
+ *
  * Required config: 'dynamoRegion' (e.g. 'us-east-1'), 'dynamoLogTable'
  * (e.g. 'sildisco_prod_user-log'). Optional: 'dynamoEndpoint', only needed
  * for local dynamodb-local testing.
@@ -66,7 +71,7 @@ class LogToDynamo extends ProcessingFilter
      * is the part of this filter worth unit testing without a real Dynamo
      * connection.
      */
-    public function buildLogContents(array $state): array
+    public function buildLogContents(array $state, ?array $server = null): array
     {
         $contents = array_merge(
             $this->getUserAttributes($state),
@@ -86,7 +91,47 @@ class LogToDynamo extends ProcessingFilter
             $contents['Hub'] = $hub;
         }
 
+        $ip = self::resolveClientIp($server ?? $_SERVER);
+        if ($ip !== null) {
+            $contents['IP'] = $ip;
+        }
+
         return $contents;
+    }
+
+    /**
+     * Get the user's IP address, checking in order:
+     *
+     * 1. Cloudflare's CF-Connecting-IP header.
+     * 2. The last X-Forwarded-For entry: the address our nearest proxy (e.g.
+     *    the load balancer) received the request from. Earlier entries are
+     *    client-supplied and could be forged, so they are never used.
+     * 3. REMOTE_ADDR.
+     *
+     * The first one holding a valid IPv4/IPv6 address wins. Note that headers
+     * can be forged by a client that reaches this server directly rather than
+     * through Cloudflare or the load balancer.
+     *
+     * @param array $server Server/request variables, normally $_SERVER.
+     * @return string|null A valid IP address, or null if none found.
+     */
+    public static function resolveClientIp(array $server): ?string
+    {
+        $xffEntries = explode(',', (string)($server['HTTP_X_FORWARDED_FOR'] ?? ''));
+        $candidates = [
+            $server['HTTP_CF_CONNECTING_IP'] ?? '',
+            end($xffEntries),
+            $server['REMOTE_ADDR'] ?? '',
+        ];
+
+        foreach ($candidates as $candidate) {
+            $ip = trim((string)$candidate);
+            if (filter_var($ip, FILTER_VALIDATE_IP) !== false) {
+                return $ip;
+            }
+        }
+
+        return null;
     }
 
     private function isConfigured(): bool

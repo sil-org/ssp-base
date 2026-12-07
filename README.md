@@ -362,8 +362,8 @@ in local/test environments).
 
 #### LogToDynamo
 
-Logs information (common name, eduPersonPrincipalName, employee number, IdP, SP, time)
-about each successful login to an AWS DynamoDB table. Configured via `DYNAMO_REGION`,
+Logs information (common name, eduPersonPrincipalName, employee number, IdP, SP, time,
+IP address) about each successful login to an AWS DynamoDB table. Configured via `DYNAMO_REGION`,
 `DYNAMO_LOG_TABLE`, and (for local testing against dynamodb-local only) `DYNAMO_ENDPOINT`
 (see `local.env.dist`).
 
@@ -374,6 +374,9 @@ SimpleSAMLphp when a Hub proxies a request -- no patch required), falling back t
 directly-requesting SP's metadata when there's no Hub involved.
 When the login came through a Hub, it also logs that Hub's entity ID in a `Hub` field (see
 `SpEntityId::resolveHub()`); the field is omitted for direct SP-to-IdP logins.
+The `IP` field holds the user's IP address: Cloudflare's `CF-Connecting-IP` header when
+present, otherwise the last `X-Forwarded-For` entry (as added by the load balancer),
+otherwise `REMOTE_ADDR`.
 
 ### Material Module
 
