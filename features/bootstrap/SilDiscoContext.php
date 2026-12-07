@@ -1,10 +1,38 @@
 <?php
 
+use GuzzleHttp\Client;
 use PHPUnit\Framework\Assert;
+use SimpleSAML\Module\silauth\SessionRevocation;
 
 class SilDiscoContext extends FeatureContext
 {
     protected const SP1_LOGOUT_PAGE = 'https://ssp-sp1.local/module.php/core/logout/sp1';
+
+    // Must match ADMIN_API_TOKENS for ssp-idp2.local in compose.yaml
+    private const IDP2_ADMIN_API_TOKEN = 'test-admin-api-token-0123456789abcdef';
+    private const IDP2_SESSION_REVOCATION_URL = 'https://ssp-idp2.local/module.php/silauth/api/sessions/revoke';
+
+    private ?int $sessionRevocationStatus = null;
+
+    /** @var string[] Employee IDs whose sessions were revoked during the current scenario */
+    private array $revokedEmployeeIds = [];
+
+    /**
+     * Remove the scenario's revocations so they cannot affect later logins as the same user.
+     *
+     * @AfterScenario @sessionRevocation
+     */
+    public function removeSessionRevocations(): void
+    {
+        if (empty($this->revokedEmployeeIds)) {
+            return;
+        }
+        $placeholders = implode(', ', array_fill(0, count($this->revokedEmployeeIds), '?'));
+        SessionRevocation::createPdoFromEnvironment()
+            ->prepare('DELETE FROM session_revocation WHERE employee_id IN (' . $placeholders . ')')
+            ->execute($this->revokedEmployeeIds);
+        $this->revokedEmployeeIds = [];
+    }
 
     /**
      * @When I log in using my :idp credentials
@@ -80,6 +108,46 @@ class SilDiscoContext extends FeatureContext
         $this->username = 'sildisco_idp2';
         $this->password = 'sildisco_password';
         $this->iLogIn();
+    }
+
+    /**
+     * @When the IDP2 sessions of employee :employeeId are revoked
+     */
+    public function theIdp2SessionsOfEmployeeAreRevoked(string $employeeId): void
+    {
+        $this->revokedEmployeeIds[] = $employeeId;
+        $this->requestIdp2SessionRevocation($employeeId, self::IDP2_ADMIN_API_TOKEN);
+        Assert::assertSame(204, $this->sessionRevocationStatus, 'Session revocation request failed');
+    }
+
+    /**
+     * @When I request session revocation on IDP2 for employee :employeeId with token :token
+     */
+    public function iRequestSessionRevocationOnIdp2ForEmployeeWithToken(string $employeeId, string $token): void
+    {
+        $this->requestIdp2SessionRevocation($employeeId, $token);
+    }
+
+    /**
+     * @Then the session revocation response status should be :status
+     */
+    public function theSessionRevocationResponseStatusShouldBe(int $status): void
+    {
+        Assert::assertSame($status, $this->sessionRevocationStatus);
+    }
+
+    private function requestIdp2SessionRevocation(string $employeeId, string $token): void
+    {
+        $client = new Client([
+            'http_errors' => false,
+            // Disable SSL verification
+            'verify' => false,
+        ]);
+        $response = $client->post(self::IDP2_SESSION_REVOCATION_URL, [
+            'headers' => ['Authorization' => 'Bearer ' . $token],
+            'json' => ['employee_id' => $employeeId],
+        ]);
+        $this->sessionRevocationStatus = $response->getStatusCode();
     }
 
     /**

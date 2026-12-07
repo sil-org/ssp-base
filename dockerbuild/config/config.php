@@ -87,6 +87,7 @@ $PASSWORD_FORGOT_URL = Env::get('PASSWORD_FORGOT_URL');
 $HELP_CENTER_URL = Env::get('HELP_CENTER_URL');
 $PROFILE_URL = Env::get('PROFILE_URL');
 $TRUSTED_URL_DOMAINS = Env::getArray('TRUSTED_URL_DOMAINS', null);
+$SESSION_REVOCATION_ENABLED = Env::get('SESSION_REVOCATION_ENABLED', false);
 
 $config = [
 
@@ -796,6 +797,14 @@ $config = [
      * Example:
      *   'session.check_function' => ['\SimpleSAML\Module\example\Util', 'checkSession'],
      */
+
+    /*
+     * Reject sessions revoked via the silauth admin API. See README.md "Session Revocation".
+     * Not used on a hub, which sends every authentication request through to an IdP.
+     */
+    'session.check_function' => (!$HUB_MODE && $SESSION_REVOCATION_ENABLED === true)
+        ? ['SimpleSAML\\Module\\silauth\\SessionRevocation', 'check']
+        : null,
 
 
 
