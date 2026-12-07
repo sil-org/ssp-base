@@ -260,6 +260,10 @@ services:
         condition: service_healthy
       init-dynamo:
         condition: service_completed_successfully
+      # idp1 runs the silauth migrations, which create the session_revocation table that
+      # this IdP's session check reads.
+      ssp-idp1.local:
+        condition: service_healthy
     volumes:
       # Utilize custom certs
       - ./development/idp2-local/cert:/data/vendor/simplesamlphp/simplesamlphp/cert

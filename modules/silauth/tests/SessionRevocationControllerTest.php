@@ -39,11 +39,13 @@ class SessionRevocationControllerTest extends TestCase
     private const TOKEN = 'a-valid-token-that-is-at-least-32-characters';
     private const OTHER_TOKEN = 'another-valid-token-at-least-32-characters';
 
+    private Configuration $config;
     private SpySessionRevocation $spy;
 
     protected function setUp(): void
     {
-        putenv(SessionRevocation::ENABLED_ENV . '=true');
+        $this->config = Configuration::getInstance();
+        $this->setSessionCheckFunction([SessionRevocation::class, 'check']);
         putenv(AdminApi::TOKENS_ENV . '=' . self::TOKEN);
         $this->spy = new SpySessionRevocation();
         $spy = $this->spy;
@@ -52,9 +54,17 @@ class SessionRevocationControllerTest extends TestCase
 
     protected function tearDown(): void
     {
-        putenv(SessionRevocation::ENABLED_ENV);
+        Configuration::setPreLoadedConfig($this->config);
         putenv(AdminApi::TOKENS_ENV);
         SessionRevocationController::setRevocationFactory(null);
+    }
+
+    private function setSessionCheckFunction(?array $checkFunction): void
+    {
+        Configuration::setPreLoadedConfig(Configuration::loadFromArray(array_merge(
+            $this->config->toArray(),
+            ['session.check_function' => $checkFunction]
+        )));
     }
 
     private static function request(?string $body, ?string $authorization = 'Bearer ' . self::TOKEN): Request
@@ -91,20 +101,16 @@ class SessionRevocationControllerTest extends TestCase
         $this->assertSame(204, $this->revoke(self::request('{"employee_id": "10001"}')));
     }
 
-    public function testRevocationNotEnabled_WithValidToken_Returns404(): void
+    public function testSessionCheckNotConfigured_WithValidToken_Returns404(): void
     {
-        putenv(SessionRevocation::ENABLED_ENV . '=false');
-        $this->assertSame(404, $this->revoke(self::request('{"employee_id": "10001"}')));
-        $this->assertSame([], $this->spy->revokedUsers);
-    }
-
-    public function testHubMode_Returns404(): void
-    {
-        putenv('HUB_MODE=true');
-        try {
-            $this->assertSame(404, $this->revoke(self::request('{"employee_id": "10001"}')));
-        } finally {
-            putenv('HUB_MODE');
+        // As on a hub, or with SESSION_REVOCATION_ENABLED not true.
+        foreach ([null, ['SomeOtherClass', 'check']] as $checkFunction) {
+            $this->setSessionCheckFunction($checkFunction);
+            $this->assertSame(
+                404,
+                $this->revoke(self::request('{"employee_id": "10001"}')),
+                'session.check_function: ' . var_export($checkFunction, true)
+            );
         }
         $this->assertSame([], $this->spy->revokedUsers);
     }
@@ -144,12 +150,20 @@ class SessionRevocationControllerTest extends TestCase
             '{"employee_id": " 10001"}',
             '{"employee_id": "10001\\n"}',
             '{"employee_id": {"a": 1}}',
+            '{"employee_id": ["10001"]}',
         ];
         foreach ($bodies as $body) {
             $this->assertSame(400, $this->revoke(self::request($body)), 'Body: ' . $body);
         }
         $this->assertSame([], $this->spy->revokedUsers);
         $this->assertSame(0, $this->spy->revokeAllCount);
+    }
+
+    public function testNestedValue_GetsFieldError(): void
+    {
+        $response = (new SessionRevocationController())->revoke(self::request('{"employee_id": ["10001"]}'));
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(['error' => '"employee_id" must be a string'], json_decode($response->getContent(), true));
     }
 
     public function testStorageFailure_Returns500(): void

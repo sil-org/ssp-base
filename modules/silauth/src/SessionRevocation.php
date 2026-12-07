@@ -5,7 +5,7 @@ namespace SimpleSAML\Module\silauth;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
-use Sil\PhpEnv\Env;
+use SimpleSAML\Configuration;
 use SimpleSAML\Database;
 use SimpleSAML\Logger;
 use SimpleSAML\Module\silauth\Auth\Source\time\UtcTime;
@@ -26,8 +26,6 @@ class SessionRevocation
     /** The employee_id value used to record a revocation of all sessions. */
     public const ALL = '*';
 
-    public const ENABLED_ENV = 'SESSION_REVOCATION_ENABLED';
-
     private const TABLE = 'session_revocation';
 
     private const EMPLOYEE_ID_ATTRIBUTE = 'employeeNumber';
@@ -39,12 +37,14 @@ class SessionRevocation
     }
 
     /**
-     * Whether revocations are enforced. Must match the condition under which config.php
-     * registers the session check: enabled, and not a hub.
+     * Whether revocations are enforced: true exactly when check() is the configured session
+     * check function. Reading the configuration, rather than repeating the conditions under
+     * which config.php registers it, means a revocation can never be recorded but not enforced.
      */
     public static function isEnabled(): bool
     {
-        return Env::get(self::ENABLED_ENV, false) === true && Env::get('HUB_MODE', false) !== true;
+        return Configuration::getInstance()->getOptionalValue('session.check_function', null)
+            === [self::class, 'check'];
     }
 
     /**

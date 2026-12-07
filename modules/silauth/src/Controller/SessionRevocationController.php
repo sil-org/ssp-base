@@ -55,7 +55,7 @@ class SessionRevocationController
         }
 
         try {
-            $body = json_decode($request->getContent(), true, 2, JSON_THROW_ON_ERROR);
+            $body = json_decode($request->getContent(), true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             return AdminApi::error(Response::HTTP_BAD_REQUEST, 'Request body must be valid JSON');
         }
