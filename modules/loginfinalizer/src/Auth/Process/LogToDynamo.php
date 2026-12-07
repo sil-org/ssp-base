@@ -4,11 +4,11 @@ namespace SimpleSAML\Module\loginfinalizer\Auth\Process;
 
 use Aws\DynamoDb\Marshaler;
 use Aws\Sdk;
+use Exception;
 use Sil\PhpEnv\Env;
 use SimpleSAML\Auth\ProcessingFilter;
 use SimpleSAML\Logger;
 use SimpleSAML\Module\loginfinalizer\SpEntityId;
-use Throwable;
 
 /**
  * Logs information about each successful login to an AWS DynamoDB table.
@@ -62,7 +62,7 @@ class LogToDynamo extends ProcessingFilter
                 'TableName' => $this->dynamoLogTable,
                 'Item' => (new Marshaler())->marshalJson(json_encode($logContents)),
             ]);
-        } catch (Throwable $e) {
+        } catch (Exception $e) {
             Logger::error('loginfinalizer: Unable to log to Dynamo: ' . $e->getMessage());
         }
     }
