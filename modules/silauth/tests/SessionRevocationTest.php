@@ -1,33 +1,47 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
+use SimpleSAML\Configuration;
+use SimpleSAML\Database;
 use SimpleSAML\Module\silauth\SessionRevocation;
 
 /**
- * Uses the silauth MySQL database (the session_revocation table is created by the
- * silauth migrations). Each test runs inside a transaction that is rolled back, so
- * no revocations (in particular, "revoke all") leak into other tests or into the
- * integration tests that share this database.
+ * Uses the database configured by the 'database.*' options in config.php (the
+ * session_revocation table is created by the silauth migrations). The table is
+ * emptied before and after each test, so no revocations (in particular, "revoke
+ * all") leak into other tests or into the integration tests that share this database.
  */
 class SessionRevocationTest extends TestCase
 {
     private const NOW = 1_800_000_000;
 
-    private PDO $pdo;
+    private Configuration $config;
+    private Database $database;
     private SessionRevocation $revocation;
 
     protected function setUp(): void
     {
-        $this->pdo = SessionRevocation::createPdoFromEnvironment();
-        $this->pdo->beginTransaction();
-        $this->pdo->exec('DELETE FROM session_revocation');
-        $this->revocation = new SessionRevocation($this->pdo);
+        $this->config = Configuration::getInstance();
+        $this->database = Database::getInstance();
+        $this->database->write('DELETE FROM session_revocation');
+        $this->revocation = new SessionRevocation($this->database);
     }
 
     protected function tearDown(): void
     {
-        $this->pdo->rollBack();
-        SessionRevocation::setPdoFactory(null);
+        Configuration::setPreLoadedConfig($this->config);
+        $this->database->write('DELETE FROM session_revocation');
+    }
+
+    /**
+     * Make the configured database unreachable, so that any use of it fails.
+     */
+    private function useUnreachableDatabase(): void
+    {
+        Configuration::setPreLoadedConfig(Configuration::loadFromArray(array_merge(
+            $this->config->toArray(),
+            ['database.dsn' => 'mysql:host=127.0.0.1;port=1;dbname=unreachable']
+        )));
     }
 
     private static function login(?string $employeeId, int $authnInstant): array
@@ -71,8 +85,9 @@ class SessionRevocationTest extends TestCase
     {
         $this->revocation->revokeUser('10001', self::NOW);
 
-        $stored = $this->pdo->query(
-            "SELECT revoked_at_utc FROM session_revocation WHERE employee_id = '10001'"
+        $stored = $this->database->read(
+            'SELECT revoked_at_utc FROM session_revocation WHERE employee_id = :employee_id',
+            ['employee_id' => '10001']
         )->fetchColumn();
         $this->assertSame('2027-01-15 08:00:00', $stored);
     }
@@ -154,15 +169,8 @@ class SessionRevocationTest extends TestCase
         return $session;
     }
 
-    private function useTestPdo(): void
-    {
-        $pdo = $this->pdo;
-        SessionRevocation::setPdoFactory(fn() => $pdo);
-    }
-
     public function testCheck_RevokedLogin_IsRejected(): void
     {
-        $this->useTestPdo();
         $session = self::sessionWithLogin('10001', self::NOW - 1);
         $this->revocation->revokeUser('10001', self::NOW);
 
@@ -171,7 +179,6 @@ class SessionRevocationTest extends TestCase
 
     public function testCheck_LoginAfterRevocation_IsAccepted(): void
     {
-        $this->useTestPdo();
         $session = self::sessionWithLogin('10001', self::NOW + 1);
         $this->revocation->revokeUser('10001', self::NOW);
 
@@ -180,7 +187,6 @@ class SessionRevocationTest extends TestCase
 
     public function testCheck_RevokeAll_RejectsLoginWithoutEmployeeId(): void
     {
-        $this->useTestPdo();
         $session = self::sessionWithLogin(null, self::NOW - 1);
         $this->revocation->revokeAll(self::NOW);
 
@@ -189,15 +195,16 @@ class SessionRevocationTest extends TestCase
 
     public function testCheck_DatabaseUnavailable_FailsClosed(): void
     {
-        SessionRevocation::setPdoFactory(fn() => throw new PDOException('connection refused'));
         $session = self::sessionWithLogin('10001', self::NOW);
+        $this->useUnreachableDatabase();
 
         $this->assertFalse(SessionRevocation::check($session));
     }
 
     public function testCheck_NoLogins_IsAcceptedWithoutDatabase(): void
     {
-        SessionRevocation::setPdoFactory(fn() => throw new RuntimeException('should not be called'));
+        // An unreachable database would cause a rejection, so this also shows it is not used.
+        $this->useUnreachableDatabase();
         $session = SimpleSAML\Session::getSessionFromRequest();
         foreach ($session->getAuthorities() as $authority) {
             $session->doLogout($authority);
@@ -208,7 +215,8 @@ class SessionRevocationTest extends TestCase
 
     public function testCheck_NewSession_IsAccepted(): void
     {
-        SessionRevocation::setPdoFactory(fn() => throw new RuntimeException('should not be called'));
+        // An unreachable database would cause a rejection, so this also shows it is not used.
+        $this->useUnreachableDatabase();
         $session = SimpleSAML\Session::getSessionFromRequest();
 
         $this->assertTrue(SessionRevocation::check($session, true));

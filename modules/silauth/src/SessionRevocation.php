@@ -2,12 +2,11 @@
 
 namespace SimpleSAML\Module\silauth;
 
-use Closure;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
-use PDO;
 use Sil\PhpEnv\Env;
+use SimpleSAML\Database;
 use SimpleSAML\Logger;
 use SimpleSAML\Module\silauth\Auth\Source\time\UtcTime;
 use SimpleSAML\Session;
@@ -35,21 +34,7 @@ class SessionRevocation
 
     private const MAX_EMPLOYEE_ID_LENGTH = 255;
 
-    /**
-     * Seconds to wait when connecting to the database. check() runs on every request that
-     * loads a logged-in session, so an unreachable database must fail quickly rather than
-     * tie up the web server for the default timeout (about a minute).
-     */
-    private const CONNECT_TIMEOUT_SECONDS = 5;
-
-    /**
-     * Creates the PDO connection used by check() and the controller. Replaceable for tests.
-     *
-     * @var Closure|null
-     */
-    private static ?Closure $pdoFactory = null;
-
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private readonly Database $database)
     {
     }
 
@@ -62,42 +47,12 @@ class SessionRevocation
         return Env::get(self::ENABLED_ENV, false) === true && Env::get('HUB_MODE', false) !== true;
     }
 
-    public static function fromEnvironment(): self
-    {
-        $factory = self::$pdoFactory ?? self::createPdoFromEnvironment(...);
-        return new self($factory());
-    }
-
     /**
-     * For tests: override how the PDO connection is created. Pass null to restore the default.
+     * Use the database configured by the 'database.*' options in config.php.
      */
-    public static function setPdoFactory(?Closure $factory): void
+    public static function fromConfig(): self
     {
-        self::$pdoFactory = $factory;
-    }
-
-    public static function createPdoFromEnvironment(): PDO
-    {
-        $options = [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_TIMEOUT => self::CONNECT_TIMEOUT_SECONDS,
-        ];
-        $caFile = Env::get('DB_CA_FILE_PATH');
-        if (!empty($caFile) && file_exists($caFile)) {
-            $options[PDO::MYSQL_ATTR_SSL_CA] = $caFile;
-            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
-        }
-
-        return new PDO(
-            sprintf(
-                'mysql:host=%s;dbname=%s;charset=utf8mb4',
-                Env::requireEnv('MYSQL_HOST'),
-                Env::requireEnv('MYSQL_DATABASE')
-            ),
-            Env::requireEnv('MYSQL_USER'),
-            Env::requireEnv('MYSQL_PASSWORD'),
-            $options
-        );
+        return new self(Database::getInstance());
     }
 
     /**
@@ -140,15 +95,15 @@ class SessionRevocation
         $revokedAtUtc = UtcTime::format('@' . $revokedAt);
 
         // Never move a revocation backward in time.
-        $statement = $this->pdo->prepare(
+        $this->database->write(
             'INSERT INTO ' . self::TABLE . ' (employee_id, revoked_at_utc) VALUES (:employee_id, :revoked_at_utc)'
-            . ' ON DUPLICATE KEY UPDATE revoked_at_utc = GREATEST(revoked_at_utc, :revoked_at_utc_update)'
-        );
-        $statement->execute([
+            . ' ON DUPLICATE KEY UPDATE revoked_at_utc = GREATEST(revoked_at_utc, :revoked_at_utc_update)',
+            [
             'employee_id' => $key,
             'revoked_at_utc' => $revokedAtUtc,
             'revoked_at_utc_update' => $revokedAtUtc,
-        ]);
+            ]
+        );
     }
 
     /**
@@ -160,16 +115,11 @@ class SessionRevocation
      */
     public function getRevokedAt(?string $employeeId): ?int
     {
-        $keys = [self::ALL];
-        if ($employeeId !== null) {
-            $keys[] = $employeeId;
-        }
-        $placeholders = implode(', ', array_fill(0, count($keys), '?'));
-        $statement = $this->pdo->prepare(
-            'SELECT MAX(revoked_at_utc) FROM ' . self::TABLE . ' WHERE employee_id IN (' . $placeholders . ')'
-        );
-        $statement->execute($keys);
-        $value = $statement->fetchColumn();
+        $value = $this->database->read(
+            'SELECT MAX(revoked_at_utc) FROM ' . self::TABLE . ' WHERE employee_id IN (:all, :employee_id)',
+            // With no employee ID, only the "revoke all" row can match.
+            ['all' => self::ALL, 'employee_id' => $employeeId ?? self::ALL]
+        )->fetchColumn();
         if ($value === null || $value === false) {
             return null;
         }
@@ -238,7 +188,7 @@ class SessionRevocation
         }
 
         try {
-            $revokedLogin = self::fromEnvironment()->findRevokedLogin($logins);
+            $revokedLogin = self::fromConfig()->findRevokedLogin($logins);
         } catch (Throwable $t) {
             Logger::error(sprintf(
                 'Session revocation: unable to check session, rejecting it (fail closed): %s',

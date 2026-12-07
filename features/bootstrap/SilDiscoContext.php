@@ -2,7 +2,7 @@
 
 use GuzzleHttp\Client;
 use PHPUnit\Framework\Assert;
-use SimpleSAML\Module\silauth\SessionRevocation;
+use SimpleSAML\Database;
 
 class SilDiscoContext extends FeatureContext
 {
@@ -27,10 +27,13 @@ class SilDiscoContext extends FeatureContext
         if (empty($this->revokedEmployeeIds)) {
             return;
         }
-        $placeholders = implode(', ', array_fill(0, count($this->revokedEmployeeIds), '?'));
-        SessionRevocation::createPdoFromEnvironment()
-            ->prepare('DELETE FROM session_revocation WHERE employee_id IN (' . $placeholders . ')')
-            ->execute($this->revokedEmployeeIds);
+        $database = Database::getInstance();
+        foreach ($this->revokedEmployeeIds as $employeeId) {
+            $database->write(
+                'DELETE FROM session_revocation WHERE employee_id = :employee_id',
+                ['employee_id' => $employeeId]
+            );
+        }
         $this->revokedEmployeeIds = [];
     }
 

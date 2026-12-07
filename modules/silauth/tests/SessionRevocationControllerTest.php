@@ -1,6 +1,8 @@
 <?php
 
 use PHPUnit\Framework\TestCase;
+use SimpleSAML\Configuration;
+use SimpleSAML\Database;
 use SimpleSAML\Module\silauth\AdminApi;
 use SimpleSAML\Module\silauth\Controller\SessionRevocationController;
 use SimpleSAML\Module\silauth\SessionRevocation;
@@ -13,7 +15,11 @@ class SpySessionRevocation extends SessionRevocation
 
     public function __construct()
     {
-        parent::__construct(new PDO('sqlite::memory:'));
+        // Never used: revokeUser() and revokeAll() are overridden.
+        parent::__construct(Database::getInstance(Configuration::loadFromArray([
+            'database.dsn' => 'sqlite::memory:',
+            'database.persistent' => false,
+        ])));
     }
 
     public function revokeUser(string $employeeId, ?int $now = null): void
@@ -148,7 +154,7 @@ class SessionRevocationControllerTest extends TestCase
 
     public function testStorageFailure_Returns500(): void
     {
-        SessionRevocationController::setRevocationFactory(fn() => throw new PDOException('connection refused'));
+        SessionRevocationController::setRevocationFactory(fn() => throw new Exception('Database error: connection refused'));
         $this->assertSame(500, $this->revoke(self::request('{"employee_id": "10001"}')));
     }
 }

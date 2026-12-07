@@ -86,7 +86,7 @@ class SessionRevocationController
         try {
             $revocation = self::$revocationFactory !== null
                 ? (self::$revocationFactory)()
-                : SessionRevocation::fromEnvironment();
+                : SessionRevocation::fromConfig();
             if ($hasAll) {
                 $revocation->revokeAll();
             } else {

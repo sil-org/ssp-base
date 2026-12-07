@@ -583,6 +583,7 @@ $config = [
      * for your connection string.
      */
     //'database.dsn' => 'mysql:host=localhost;dbname=saml',
+    'database.dsn' => sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $MYSQL_HOST, $MYSQL_DATABASE),
 
     /*
      * SQL database credentials
@@ -590,6 +591,8 @@ $config = [
     //'database.username' => 'simplesamlphp',
     //'database.password' => 'secret',
     //'database.options' => [],
+    'database.username' => $MYSQL_USER,
+    'database.password' => $MYSQL_PASSWORD,
 
     /*
      * (Optional) Table prefix
@@ -600,11 +603,18 @@ $config = [
      * (Optional) Driver options
      */
     //'database.driver_options' => [],
+    // Used by the silauth session revocation check, which runs on every request with a
+    // logged-in session, so an unreachable database must fail quickly rather than tie up
+    // the web server for the default connect timeout (about a minute).
+    'database.driver_options' => $pdoOptions + [PDO::ATTR_TIMEOUT => 5],
 
     /*
      * True or false if you would like a persistent database connection
      */
     //'database.persistent' => false,
+    // A persistent connection would be held open by every web server process, which counts
+    // against the database's max_connections.
+    'database.persistent' => false,
 
     /*
      * Database secondary configuration is optional as well. If you are only
