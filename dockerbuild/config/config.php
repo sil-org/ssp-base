@@ -591,6 +591,7 @@ $config = [
     'database.username' => $MYSQL_USER,
     'database.password' => $MYSQL_PASSWORD,
     //'database.options' => [],
+
     /*
      * (Optional) Table prefix
      */
