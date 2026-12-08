@@ -87,6 +87,7 @@ $PASSWORD_FORGOT_URL = Env::get('PASSWORD_FORGOT_URL');
 $HELP_CENTER_URL = Env::get('HELP_CENTER_URL');
 $PROFILE_URL = Env::get('PROFILE_URL');
 $TRUSTED_URL_DOMAINS = Env::getArray('TRUSTED_URL_DOMAINS', null);
+$SESSION_REVOCATION_ENABLED = Env::get('SESSION_REVOCATION_ENABLED', false);
 
 $config = [
 
@@ -582,12 +583,13 @@ $config = [
      * for your connection string.
      */
     //'database.dsn' => 'mysql:host=localhost;dbname=saml',
+    'database.dsn' => sprintf('mysql:host=%s;dbname=%s;charset=utf8mb4', $MYSQL_HOST, $MYSQL_DATABASE),
 
     /*
      * SQL database credentials
      */
-    //'database.username' => 'simplesamlphp',
-    //'database.password' => 'secret',
+    'database.username' => $MYSQL_USER,
+    'database.password' => $MYSQL_PASSWORD,
     //'database.options' => [],
 
     /*
@@ -598,12 +600,17 @@ $config = [
     /*
      * (Optional) Driver options
      */
-    //'database.driver_options' => [],
+    // Used by the silauth session revocation check, which runs on every request with a
+    // logged-in session, so an unreachable database must fail quickly rather than tie up
+    // the web server for the default connect timeout (about a minute).
+    'database.driver_options' => $pdoOptions + [PDO::ATTR_TIMEOUT => 5],
 
     /*
      * True or false if you would like a persistent database connection
      */
-    //'database.persistent' => false,
+    // A persistent connection would be held open by every web server process, which counts
+    // against the database's max_connections.
+    'database.persistent' => false,
 
     /*
      * Database secondary configuration is optional as well. If you are only
@@ -796,6 +803,14 @@ $config = [
      * Example:
      *   'session.check_function' => ['\SimpleSAML\Module\example\Util', 'checkSession'],
      */
+
+    /*
+     * Reject sessions revoked via the silauth admin API. See README.md "Session Revocation".
+     * Not used on a hub, which sends every authentication request through to an IdP.
+     */
+    'session.check_function' => (!$HUB_MODE && $SESSION_REVOCATION_ENABLED === true)
+        ? ['SimpleSAML\\Module\\silauth\\SessionRevocation', 'check']
+        : null,
 
 
 

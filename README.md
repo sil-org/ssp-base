@@ -713,6 +713,57 @@ load balancer) in the TRUSTED_IP_ADDRESSES environment variable (see
 To check the status of the website, you can access this URL:
 `https://(your domain name)/module.php/silauth/status.php`
 
+#### Session Revocation
+IdP sessions can be revoked, either for one user or for all users, so that the
+user must log in again. This is intended for use after a security compromise.
+
+To enable it, set `SESSION_REVOCATION_ENABLED=true` (which enforces revocations)
+and `ADMIN_API_TOKENS` (see `local.env.dist`). The MySQL database config is
+required. `ADMIN_API_TOKENS` applies to all silauth admin API endpoints, which are
+under `/module.php/silauth/api/`; they are available only when at least one valid
+token is set. If you serve SimpleSAMLphp with your own Apache config rather than
+this image's, include `CGIPassAuth On` (as in `dockerbuild/vhost.conf`) so that PHP
+receives the `Authorization` header.
+
+To revoke sessions, send a request to the endpoint with one of the tokens:
+
+```
+POST https://(your domain name)/module.php/silauth/api/sessions/revoke
+Authorization: Bearer (token)
+Content-Type: application/json
+
+{"employee_id": "12345"}
+```
+
+or, to revoke all sessions, `{"all": true}`. The endpoint responds with `204` on
+success, `400` for an invalid request body, `401` for a missing or invalid token,
+and `404` if session revocation is not enabled or no admin API token is set.
+Restrict access to `/module.php/silauth/api/` (e.g. by IP address) at the load
+balancer or CDN.
+
+How it works:
+- Sessions are not deleted. The time of the revocation is recorded in the
+  `session_revocation` table (keyed by `employee_id`, or `*` for all users).
+- A `session.check_function` rejects any session holding a login (by the
+  `employeeNumber` attribute and `AuthnInstant`) made at or before the applicable
+  revocation time. SimpleSAMLphp then replaces it with a new, empty session.
+  "Revoke all" also applies to logins without an `employeeNumber`, such as the
+  SimpleSAMLphp admin login.
+- The check fails closed: if the database cannot be reached (connection timeout 5
+  seconds) or read, authenticated sessions are rejected. Even a brief database
+  outage therefore logs out every user who makes a request during it, including
+  users part-way through a login (e.g. at the MFA or profile review prompt), who
+  will see a "State information lost" error and must start their login again.
+- A login made in the same second as a revocation is treated as revoked.
+- A Hub in front of the IdP always sends authentication requests through to the IdP
+  (see [The Hub](docs/the_hub.md)), so Hub sessions do not need to be revoked. The
+  session check is not registered when `HUB_MODE` is true.
+
+Not affected: sessions held by SPs/applications themselves, and the MFA
+"remember me" cookie (which only skips the MFA prompt after a successful password
+login). To invalidate remember-me cookies, change the user's MFA options, or
+rotate `REMEMBER_ME_SECRET` to invalidate them for all users.
+
 ### SilDisco module for SAML Discovery
 
 A SimpleSAMLphp module containing a custom IdP Discovery class and some Authentication Processing

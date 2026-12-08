@@ -1,0 +1,4 @@
+silauth-api-sessions-revoke:
+  path: /api/sessions/revoke
+  defaults: { _controller: 'SimpleSAML\Module\silauth\Controller\SessionRevocationController::revoke' }
+  methods: [ POST ]
