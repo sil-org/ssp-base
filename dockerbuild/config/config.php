@@ -588,12 +588,9 @@ $config = [
     /*
      * SQL database credentials
      */
-    //'database.username' => 'simplesamlphp',
-    //'database.password' => 'secret',
-    //'database.options' => [],
     'database.username' => $MYSQL_USER,
     'database.password' => $MYSQL_PASSWORD,
-
+    //'database.options' => [],
     /*
      * (Optional) Table prefix
      */
@@ -602,7 +599,6 @@ $config = [
     /*
      * (Optional) Driver options
      */
-    //'database.driver_options' => [],
     // Used by the silauth session revocation check, which runs on every request with a
     // logged-in session, so an unreachable database must fail quickly rather than tie up
     // the web server for the default connect timeout (about a minute).
@@ -611,7 +607,6 @@ $config = [
     /*
      * True or false if you would like a persistent database connection
      */
-    //'database.persistent' => false,
     // A persistent connection would be held open by every web server process, which counts
     // against the database's max_connections.
     'database.persistent' => false,
