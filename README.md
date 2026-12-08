@@ -375,8 +375,7 @@ directly-requesting SP's metadata when there's no Hub involved.
 When the login came through a Hub, it also logs that Hub's entity ID in a `Hub` field (see
 `SpEntityId::resolveHub()`); the field is omitted for direct SP-to-IdP logins.
 The `IP` field holds the user's IP address: Cloudflare's `CF-Connecting-IP` header when
-present, otherwise the first `X-Forwarded-For` entry,
-otherwise `REMOTE_ADDR`.
+present, otherwise the first `X-Forwarded-For` entry, otherwise `REMOTE_ADDR`.
 
 ### Material Module
 
