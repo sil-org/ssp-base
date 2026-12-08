@@ -138,6 +138,8 @@ class SessionRevocation
     {
         foreach ($logins as $login) {
             $revokedAt = $this->getRevokedAt($login['employeeId']);
+            // The two times may come from different servers' clocks (with more than one IdP
+            // instance), but clock skew large enough to matter here would already break SAML.
             if ($revokedAt !== null && $login['authnInstant'] <= $revokedAt) {
                 return $login;
             }

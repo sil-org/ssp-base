@@ -13,7 +13,12 @@ use SimpleSAML\Module\silauth\SessionRevocation;
  */
 class SessionRevocationTest extends TestCase
 {
-    private const NOW = 1_800_000_000;
+    /**
+     * In the past, so that a "revoke all" row left behind by an interrupted run (one where
+     * tearDown() did not run) cannot reject current sessions in the local IdPs that share
+     * this database.
+     */
+    private const NOW = 1_000_000_000;
 
     private Configuration $config;
     private Database $database;
@@ -89,7 +94,7 @@ class SessionRevocationTest extends TestCase
             'SELECT revoked_at_utc FROM session_revocation WHERE employee_id = :employee_id',
             ['employee_id' => '10001']
         )->fetchColumn();
-        $this->assertSame('2027-01-15 08:00:00', $stored);
+        $this->assertSame('2001-09-09 01:46:40', $stored);
     }
 
     public function testRevokeUser_MatchesEmployeeIdExactly(): void
