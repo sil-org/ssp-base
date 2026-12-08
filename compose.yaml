@@ -260,6 +260,10 @@ services:
         condition: service_healthy
       init-dynamo:
         condition: service_completed_successfully
+      # idp1 runs the silauth migrations, which create the session_revocation table that
+      # this IdP's session check reads.
+      ssp-idp1.local:
+        condition: service_healthy
     volumes:
       # Utilize custom certs
       - ./development/idp2-local/cert:/data/vendor/simplesamlphp/simplesamlphp/cert
@@ -306,6 +310,9 @@ services:
       SHOW_SAML_ERRORS: "true"
       THEME_COLOR_SCHEME: "red-teal"
       HUB_MODE: "false"
+      # The session_revocation table is created by the migrations run on ssp-idp1.local (same db)
+      SESSION_REVOCATION_ENABLED: "true"
+      ADMIN_API_TOKENS: "test-admin-api-token-0123456789abcdef"
       LOGGING_LEVEL: INFO
       ENABLE_DEBUG: "false"
     env_file:
