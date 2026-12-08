@@ -21,7 +21,7 @@ use SimpleSAML\Module\loginfinalizer\SpEntityId;
  *
  * The user's IP address is logged in the 'IP' field (see resolveClientIp()):
  * Cloudflare's CF-Connecting-IP header when present and valid, otherwise the
- * last X-Forwarded-For entry, otherwise REMOTE_ADDR. The field is omitted if
+ * first X-Forwarded-For entry, otherwise REMOTE_ADDR. The field is omitted if
  * no address is available.
  *
  * Required config: 'dynamoRegion' (e.g. 'us-east-1'), 'dynamoLogTable'
@@ -105,14 +105,15 @@ class LogToDynamo extends ProcessingFilter
      * Get the user's IP address, checking in order:
      *
      * 1. Cloudflare's CF-Connecting-IP header.
-     * 2. The last X-Forwarded-For entry: the address our nearest proxy (e.g.
-     *    the load balancer) received the request from. Earlier entries are
-     *    client-supplied and could be forged, so they are never used.
+     * 2. The first X-Forwarded-For entry: the original client, as reported by
+     *    the proxies in front of us. Later entries are those proxies, so they
+     *    are never used.
      * 3. REMOTE_ADDR.
      *
-     * The first one holding a valid IPv4/IPv6 address wins. Note that headers
-     * can be forged by a client that reaches this server directly rather than
-     * through Cloudflare or the load balancer.
+     * The first one holding a valid IPv4/IPv6 address wins. Note that these
+     * headers can be forged: the client controls the first X-Forwarded-For
+     * entry, and can set CF-Connecting-IP if it reaches this server without
+     * going through Cloudflare.
      *
      * @param array $server Server/request variables, normally $_SERVER.
      * @return string|null A valid IP address, or null if none found.
@@ -122,7 +123,7 @@ class LogToDynamo extends ProcessingFilter
         $xffEntries = explode(',', (string)($server['HTTP_X_FORWARDED_FOR'] ?? ''));
         $candidates = [
             $server['HTTP_CF_CONNECTING_IP'] ?? '',
-            end($xffEntries),
+            array_shift($xffEntries),
             $server['REMOTE_ADDR'] ?? '',
         ];
 

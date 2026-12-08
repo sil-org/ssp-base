@@ -94,22 +94,22 @@ class LogToDynamoTest extends TestCase
         $this->assertSame('203.0.113.7', $item['IP']);
     }
 
-    public function testResolveClientIp_UsesLastXForwardedForEntry(): void
+    public function testResolveClientIp_UsesFirstXForwardedForEntry(): void
     {
         $ip = LogToDynamo::resolveClientIp([
-            // left-most entry is client-supplied and could be forged
-            'HTTP_X_FORWARDED_FOR' => '1.1.1.1, 198.51.100.9',
+            // first entry is the original client; later ones are our proxies
+            'HTTP_X_FORWARDED_FOR' => '198.51.100.9, 203.0.113.5',
             'REMOTE_ADDR' => '10.0.0.1',
         ]);
 
         $this->assertSame('198.51.100.9', $ip);
     }
 
-    public function testResolveClientIp_InvalidLastXForwardedForFallsBackToRemoteAddr(): void
+    public function testResolveClientIp_InvalidFirstXForwardedForFallsBackToRemoteAddr(): void
     {
         $ip = LogToDynamo::resolveClientIp([
-            // never walk left to the client-supplied entry
-            'HTTP_X_FORWARDED_FOR' => '1.1.1.1, garbage',
+            // later entries are proxies, so never fall through to them
+            'HTTP_X_FORWARDED_FOR' => 'garbage, 203.0.113.5',
             'REMOTE_ADDR' => '10.0.0.1',
         ]);
 
