@@ -23,3 +23,5 @@ In order to limit access to an IdP to only certain SP's, add an `'SPList'` array
 The `dockerbuild/ssp-overrides/sp-php.patch` file ensures that if an SP is allowed to access more than one IdP, then the user will be forced back to the IdP discovery page, even if they are already authenticated through one of those IdP's.
 
 The reason for this is to ensure that the user has a chance to decide which of their identities is used for that SP.
+
+The patch also ensures that the hub never answers an SP from its own session alone. Every authentication request, including one from an SP that is allowed only one IdP, is sent on to an IdP (directly, or via the discovery page when more than one IdP is allowed). If the IdP still has a valid session, the user is returned without a login prompt. If the IdP session has been invalidated (see the silauth "Session Revocation" section in the README), the user must log in again, even though the hub session is still valid. This means that invalidating sessions only requires action at the IdP.

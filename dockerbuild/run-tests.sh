@@ -23,14 +23,8 @@ run_module_tests() {
     ./vendor/bin/phpunit --display-all-issues "$module_tests_dir/"
 }
 
-/data/run-metadata-tests.sh
-
-./vendor/bin/phpunit --display-all-issues tests/AnnouncementTest.php
-./vendor/bin/phpunit --display-all-issues tests/TwigTemplatesTest.php
-run_module_tests sildisco
-run_module_tests mfa
-run_module_tests loginfinalizer
-
+# The database requires TLS, so the CA cert is needed by the silauth module tests as well as
+# the integration tests.
 if [[ -n "$SSL_CA_BASE64" ]]; then
     # Decode the base64 and write to the file
     export DB_CA_FILE_PATH="/data/db_ca.pem"
@@ -41,5 +35,14 @@ if [[ -n "$SSL_CA_BASE64" ]]; then
     fi
     echo "Wrote cert to $DB_CA_FILE_PATH"
 fi
+
+/data/run-metadata-tests.sh
+
+./vendor/bin/phpunit --display-all-issues tests/AnnouncementTest.php
+./vendor/bin/phpunit --display-all-issues tests/TwigTemplatesTest.php
+run_module_tests sildisco
+run_module_tests mfa
+run_module_tests loginfinalizer
+run_module_tests silauth
 
 /data/run-integration-tests.sh
