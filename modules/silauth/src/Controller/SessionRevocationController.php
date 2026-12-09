@@ -10,6 +10,7 @@ use JsonException;
 use SimpleSAML\Logger;
 use SimpleSAML\Module\silauth\AdminApi;
 use SimpleSAML\Module\silauth\SessionRevocation;
+use SimpleSAML\Session;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -44,6 +45,12 @@ class SessionRevocationController
 
     public function revoke(Request $request): Response
     {
+        /* This API never uses a session. Without one loaded, log messages are deferred until
+         * shutdown, when the Logger tries to create a session (and set its cookie) after the
+         * response has been sent, logging "Error creating session: Headers already sent." A
+         * transient session sets no cookie and is never stored. */
+        Session::useTransientSession();
+
         // Without the session check, a revocation would be recorded but not enforced.
         if (!SessionRevocation::isEnabled()) {
             return AdminApi::error(Response::HTTP_NOT_FOUND, 'Not found');
