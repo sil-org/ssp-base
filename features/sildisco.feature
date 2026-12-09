@@ -34,6 +34,17 @@ Feature: SIL IdP discovery (sildisco) module
     And I log in using my "IDP 1" credentials
     Then I should end up at my intended destination on SP3
 
+  @sessionRevocation
+  Scenario: Require login after the IdP session is revoked, even with an existing Hub session
+    Given I have authenticated with IDP2 for SP1
+    When the IDP2 sessions of employee "10001" are revoked
+    And I go to the SP2 login page
+    Then I should be prompted for a username and password on IDP2
+
+  Scenario: Session revocation endpoint rejects an invalid token
+    When I request session revocation on IDP2 for employee "10001" with token "not-a-valid-token"
+    Then the session revocation response status should be 401
+
   Scenario: IdP Logout
     Given I have authenticated with IDP1 for SP1
     When I log out of IDP1
