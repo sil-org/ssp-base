@@ -131,7 +131,13 @@
           {% set message = errorMessageKey|trans(errorMessageTokens) %}
           <div class="alert alert-danger d-flex align-items-center mx-4 mb-3" role="alert">
             <i class="bi bi-exclamation-circle-fill me-2"></i>
-            <div>{{ message|e }}</div>
+            {% set forgotLinkText = '{error:invalid_login_forgot_link}'|trans %}
+            {% if password_forgot_url is not empty and forgotLinkText in message %}
+              {% set forgotLink = '<a href="#" class="alert-link" onclick="forgotPassword(); return false;">' ~ (forgotLinkText|e) ~ '</a>' %}
+              <div>{{ message|e|replace({(forgotLinkText|e): forgotLink})|raw }}</div>
+            {% else %}
+              <div>{{ message|e }}</div>
+            {% endif %}
           </div>
 
           {% if analytics_tracking_id is not empty %}
