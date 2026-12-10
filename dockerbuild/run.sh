@@ -33,7 +33,7 @@ KEY="$SSL_DIR/server.key"
 
 if [ ! -f "$CRT" ] || [ ! -f "$KEY" ]; then
   echo "Generating self-signed certificate..."
-  openssl req -x509 -newkey rsa:4096 -keyout "$KEY" -out "$CRT" -sha256 -days 3650 -nodes -subj "/CN=localhost"
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -noenc -keyout "$KEY" -out "$CRT" -sha384 -days 3650 -subj "/CN=localhost"
 fi
 
 if [[ $PARAMETER_STORE_PATH ]]; then
