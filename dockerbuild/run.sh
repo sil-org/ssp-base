@@ -3,7 +3,7 @@
 echo "starting ssp-base version $GITHUB_REF_NAME"
 
 # echo script commands to stdout
-set -x
+#set -x
 
 # exit if any command fails
 set -e
