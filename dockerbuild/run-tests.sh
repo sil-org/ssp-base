@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # echo script commands to stdout
-set -x
+#set -x
 
 # exit if any command fails, including the left-hand side of a pipe
 set -eo pipefail
@@ -13,6 +13,7 @@ set -eo pipefail
 # the module was added.
 run_module_tests() {
     local module_tests_dir="vendor/simplesamlphp/simplesamlphp/modules/$1/tests"
+    echo "Running module tests: $module_tests_dir"
 
     if [[ ! -d "$module_tests_dir" ]]; then
         echo "Expected module tests directory not found: $module_tests_dir" >&2
@@ -36,8 +37,10 @@ if [[ -n "$SSL_CA_BASE64" ]]; then
     echo "Wrote cert to $DB_CA_FILE_PATH"
 fi
 
+echo "Running metadata tests"
 /data/run-metadata-tests.sh
 
+echo "Running PHPUnit tests"
 ./vendor/bin/phpunit --display-all-issues tests/AnnouncementTest.php
 ./vendor/bin/phpunit --display-all-issues tests/TwigTemplatesTest.php
 run_module_tests sildisco
