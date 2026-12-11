@@ -141,7 +141,7 @@
   },
   {
     "name": "sil-org/idp-id-broker-php-client",
-    "version": "4.9.0"
+    "version": "4.15.2"
   },
   {
     "name": "sil-org/php-env",
