@@ -22,7 +22,7 @@
     "sil-org/php-env": "^4.0",
     "sil-org/psr3-adapters": "^4.0",
     "sil-org/yii2-json-log-targets": "^2.0",
-    "sil-org/idp-id-broker-php-client": "^4.4",
+    "sil-org/idp-id-broker-php-client": "^4.15.2",
     "yiisoft/yii2": "~2.0.12",
     "yiisoft/yii2-gii": "^2.0",
     "google/recaptcha": "^1.1",
