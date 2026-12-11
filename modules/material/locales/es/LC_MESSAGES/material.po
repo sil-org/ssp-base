@@ -297,7 +297,7 @@ msgid "{mfa:button_copied}"
 msgstr "Copiado ✓"
 
 msgid "{mfa:remember_this}"
-msgstr "Recordar este navegador durante %days% días"
+msgstr "Recuerde esta navegador por %days% días"
 
 msgid "{mfa:unsupported}"
 msgstr "No compatible con este navegador"
