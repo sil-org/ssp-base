@@ -37,6 +37,11 @@ Feature: Prompt for MFA credentials
     When I log in
     Then I should see a prompt for a TOTP code
 
+  Scenario: Showing how long the browser will be remembered
+    Given I provide credentials that need MFA and have TOTP available
+    When I log in
+    Then I should see an option to remember this browser for 14 days
+
   Scenario: Needs MFA, has WebAuthn option available
     Given I provide credentials that need MFA and have WebAuthn available
     When I log in
