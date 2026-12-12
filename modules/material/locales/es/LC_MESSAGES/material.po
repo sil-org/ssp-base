@@ -39,7 +39,10 @@ msgid "{error:password_required}"
 msgstr "Proporcione una contraseña."
 
 msgid "{error:invalid_login}"
-msgstr "Hubo un problema con ese nombre de usuario o contraseña (o esa cuenta está deshabilitada). Inténtelo de nuevo o comuníquese con el servicio de asistencia técnica de su organización."
+msgstr "Hubo un problema con ese nombre de usuario o contraseña (o esa cuenta está deshabilitada). Si olvidó su contraseña, haga clic en el enlace de contraseña olvidada. Si aún necesita ayuda, comuníquese con el servicio de asistencia técnica."
+
+msgid "{error:invalid_login_forgot_link}"
+msgstr "el enlace de contraseña olvidada"
 
 msgid "{error:need_to_set_acct_password}"
 msgstr "Debes configurar tu contraseña para terminar de configurar tu cuenta. Utilice el enlace de olvidé mi contraseña que aparece a continuación."
