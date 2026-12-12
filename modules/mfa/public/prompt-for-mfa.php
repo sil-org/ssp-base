@@ -33,7 +33,7 @@ $recoveryContactsFallbackName = $recoveryConfig['fallbackName'];
 $logger = LoggerFactory::getAccordingToState($state);
 
 /*
- * Check for "Remember me for 30 days" cookies and if valid bypass mfa prompt
+ * Check for "Remember this browser" cookies (see REMEMBER_ME_DURATION) and if valid bypass mfa prompt
  */
 $cookieHash = filter_input(INPUT_COOKIE, 'c1') ?? ''; // hashed string
 $expireDate = filter_input(INPUT_COOKIE, 'c2') ?? 0;  // expiration timestamp
@@ -137,6 +137,7 @@ $t->data['mfa_options'] = $mfaOptions;
 $browserJsHash = md5_file(__DIR__ . '/simplewebauthn/browser.js');
 $t->data['browser_js_path'] = '/module.php/mfa/simplewebauthn/browser.js?v=' . $browserJsHash;
 $t->data['remember_me_js_path'] = '/module.php/mfa/remember-me.js';
+$t->data['remember_me_days'] = Mfa::getRememberMeDays();
 $t->data['masked_manager_email'] = $state['maskedManagerEmail'];
 $t->data['other_options'] = $otherOptions;
 $t->data['idp_name'] = $t->getEntityDisplayName($state['IdPMetadata']);

@@ -34,6 +34,8 @@ class Mfa extends ProcessingFilter
     const STAGE_SENT_TO_NEW_BACKUP_CODES_PAGE = 'mfa:sent_to_new_backup_codes_page';
     const STAGE_SENT_TO_OUT_OF_BACKUP_CODES_MESSAGE = 'mfa:sent_to_out_of_backup_codes_message';
 
+    const DEFAULT_REMEMBER_ME_DURATION = '+30 days';
+
     private string|null $employeeIdAttr = null;
     private string|null $idpDomainName = null;
     private string|null $mfaSetupUrl = null;
@@ -848,20 +850,60 @@ class Mfa extends ProcessingFilter
     }
 
     /**
+     * Get the configured remember-me duration (a relative time string accepted by strtotime()).
+     * @return string
+     */
+    public static function getRememberMeDuration(): string
+    {
+        return (string)Env::get('REMEMBER_ME_DURATION', self::DEFAULT_REMEMBER_ME_DURATION);
+    }
+
+    /**
+     * Get the timestamp at which remember-me cookies set now would expire.
+     * @param string|null $rememberDuration A relative time string accepted by strtotime(). Defaults to
+     *     the REMEMBER_ME_DURATION env var (or '+30 days' if not set).
+     * @return int
+     * @throws InvalidArgumentException If the duration is not a valid relative time in the future.
+     */
+    public static function getRememberMeExpireDate(?string $rememberDuration = null): int
+    {
+        $rememberDuration ??= self::getRememberMeDuration();
+        $expireDate = strtotime($rememberDuration);
+        if ($expireDate === false || $expireDate <= time()) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid remember-me duration (%s). It must be a relative time in the future, such as "+30 days".',
+                var_export($rememberDuration, true)
+            ));
+        }
+        return $expireDate;
+    }
+
+    /**
+     * Get the remember-me duration as a whole number of days (at least 1), for display to the user.
+     * @return int
+     * @throws InvalidArgumentException If the configured duration is invalid.
+     */
+    public static function getRememberMeDays(): int
+    {
+        return max(1, (int)round((self::getRememberMeExpireDate() - time()) / 86400));
+    }
+
+    /**
      * Set cookies c1 and c2
      * @param string $employeeId
      * @param array $mfaOptions
-     * @param string $rememberDuration
+     * @param string|null $rememberDuration A relative time string accepted by strtotime(), such as
+     *     '+30 days'. Defaults to the REMEMBER_ME_DURATION env var (or '+30 days' if not set).
      * @throws EnvVarNotFoundException
      */
     public static function setRememberMeCookies(
-        string $employeeId,
-        array  $mfaOptions,
-        string $rememberDuration = '+30 days'
+        string  $employeeId,
+        array   $mfaOptions,
+        ?string $rememberDuration = null
     ): void {
         $rememberSecret = Env::requireEnv('REMEMBER_ME_SECRET');
         $secureCookie = Env::get('SECURE_COOKIE', true);
-        $expireDate = strtotime($rememberDuration);
+        $expireDate = self::getRememberMeExpireDate($rememberDuration);
         $cookieString = self::generateRememberMeCookieString($employeeId, $expireDate, $mfaOptions);
         $cookieHash = hash_hmac('sha256', $cookieString, $rememberSecret);
         setcookie('c1', base64_encode($cookieHash), $expireDate, '/', null, $secureCookie, true);

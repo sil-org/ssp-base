@@ -300,7 +300,7 @@ msgid "{mfa:button_copied}"
 msgstr "복사 됨 ✓"
 
 msgid "{mfa:remember_this}"
-msgstr "이 브라우저를 30일간 기억"
+msgstr "이 브라우저를 %days%일간 기억"
 
 msgid "{mfa:unsupported}"
 msgstr "이 브라우저에서는 지원되지 않습니다."
