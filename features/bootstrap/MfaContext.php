@@ -169,6 +169,20 @@ class MfaContext extends FeatureContext
     }
 
     /**
+     * @Then I should see an option to remember this browser for :numDays days
+     */
+    public function iShouldSeeAnOptionToRememberThisBrowserForDays($numDays)
+    {
+        $page = $this->getSession()->getPage();
+        $label = $page->find('css', 'label[for="rememberMe"]');
+        Assert::assertNotNull($label, 'Could not find the remember-me checkbox label');
+        Assert::assertSame(
+            sprintf('Remember this browser for %s days', $numDays),
+            trim($label->getText())
+        );
+    }
+
+    /**
      * @Given I provide credentials that need MFA and have WebAuthn available
      */
     public function iProvideCredentialsThatNeedMfaAndHaveUfAvailable()

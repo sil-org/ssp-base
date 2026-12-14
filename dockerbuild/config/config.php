@@ -71,10 +71,18 @@ $MYSQL_DATABASE = Env::get('MYSQL_DATABASE', '');
 $MYSQL_USER = Env::get('MYSQL_USER', '');
 $MYSQL_PASSWORD = Env::get('MYSQL_PASSWORD', '');
 
-$pdoOptions = [];
+// PDO options shared by every connection to the MySQL database: the SQL session store
+// (store.sql.*) and the global database connection (database.*).
+//
+// Both connections are opened on every request with a session, so an unreachable database
+// must fail quickly rather than tie up the web server for the default connect timeout
+// (about a minute). This bounds only the connect time, not queries on an open connection.
+$pdoOptions = [
+    PDO::ATTR_TIMEOUT => 5,
+];
 $caFile = Env::get('DB_CA_FILE_PATH');
 if ($caFile !== null && file_exists($caFile)) {
-    $pdoOptions = [
+    $pdoOptions += [
         PDO::MYSQL_ATTR_SSL_CA => $caFile,
         PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => 1,
     ];
@@ -600,10 +608,8 @@ $config = [
     /*
      * (Optional) Driver options
      */
-    // Used by the silauth session revocation check, which runs on every request with a
-    // logged-in session, so an unreachable database must fail quickly rather than tie up
-    // the web server for the default connect timeout (about a minute).
-    'database.driver_options' => $pdoOptions + [PDO::ATTR_TIMEOUT => 5],
+    // Used by the silauth session revocation check. See $pdoOptions for the connect timeout.
+    'database.driver_options' => $pdoOptions,
 
     /*
      * True or false if you would like a persistent database connection
@@ -1459,6 +1465,7 @@ $config = [
     /*
      * The driver-options we should pass to the PDO-constructor.
      */
+    // See $pdoOptions for the connect timeout.
     'store.sql.options' => $pdoOptions,
 
     /*

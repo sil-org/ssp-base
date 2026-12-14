@@ -362,8 +362,8 @@ in local/test environments).
 
 #### LogToDynamo
 
-Logs information (common name, eduPersonPrincipalName, employee number, IdP, SP, time)
-about each successful login to an AWS DynamoDB table. Configured via `DYNAMO_REGION`,
+Logs information (common name, eduPersonPrincipalName, employee number, IdP, SP, time,
+IP address) about each successful login to an AWS DynamoDB table. Configured via `DYNAMO_REGION`,
 `DYNAMO_LOG_TABLE`, and (for local testing against dynamodb-local only) `DYNAMO_ENDPOINT`
 (see `local.env.dist`).
 
@@ -374,6 +374,8 @@ SimpleSAMLphp when a Hub proxies a request -- no patch required), falling back t
 directly-requesting SP's metadata when there's no Hub involved.
 When the login came through a Hub, it also logs that Hub's entity ID in a `Hub` field (see
 `SpEntityId::resolveHub()`); the field is omitted for direct SP-to-IdP logins.
+The `IP` field holds the user's IP address: Cloudflare's `CF-Connecting-IP` header when
+present, otherwise the first `X-Forwarded-For` entry, otherwise `REMOTE_ADDR`.
 
 ### Material Module
 
@@ -524,6 +526,22 @@ Names returned by the API will be partially abbreviated to avoid giving out too
 much information in case a user's password is compromised. If the returned array
 is empty, the provided fallback parameters will be used. Note: The fallback name
 will not be abbreviated.
+
+##### "Remember this browser" Feature
+
+The MFA prompt offers a "Remember this browser" checkbox. When checked, a
+successful MFA sets signed cookies that let the user skip the MFA prompt on that
+browser (after a successful password login) until the cookies expire.
+
+- `REMEMBER_ME_SECRET` (required) is the key used to sign the cookies.
+- `REMEMBER_ME_DURATION` (optional) sets how long the cookies last, as a relative
+  time string accepted by PHP's `strtotime()`, such as `+14 days` or `+2 weeks`.
+  Default: `+30 days`. An invalid or non-future value causes an error when the
+  MFA prompt is displayed. The checkbox label shows the duration rounded to whole
+  days (minimum 1).
+
+Changing `REMEMBER_ME_DURATION` does not affect cookies already issued; they keep
+the expiration they were created with.
 
 #### Why use an AuthProc for MFA?
 Based on...

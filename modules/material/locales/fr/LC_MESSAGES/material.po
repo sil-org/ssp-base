@@ -39,7 +39,10 @@ msgid "{error:password_required}"
 msgstr "Veuillez fournir un mot de passe."
 
 msgid "{error:invalid_login}"
-msgstr "Il y a eu un problème avec ce nom d'utilisateur ou ce mot de passe (ou ce compte est désactivé). Veuillez réessayer ou contacter le service d'assistance de votre organisation."
+msgstr "Il y a eu un problème avec ce nom d'utilisateur ou ce mot de passe (ou ce compte est désactivé). Si vous avez oublié votre mot de passe, veuillez cliquer sur le lien « Mot de passe oublié ». Si vous avez encore besoin d'aide, veuillez contacter le service d'assistance."
+
+msgid "{error:invalid_login_forgot_link}"
+msgstr "le lien « Mot de passe oublié »"
 
 msgid "{error:need_to_set_acct_password}"
 msgstr "Vous devez définir votre mot de passe pour terminer la configuration de votre compte. Veuillez utiliser le lien mot de passe oublié ci-dessous."
@@ -297,7 +300,7 @@ msgid "{mfa:button_copied}"
 msgstr "Copié ✓"
 
 msgid "{mfa:remember_this}"
-msgstr "Se rappeler de ce navigatuer pour 30 jours"
+msgstr "Se rappeler de ce navigatuer pour %days% jours"
 
 msgid "{mfa:unsupported}"
 msgstr "Non pris en charge dans ce navigateur"
