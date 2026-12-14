@@ -56,7 +56,7 @@
           <div class="form-check d-flex justify-content-center my-2">
             <input type="checkbox" id="rememberMe" name="rememberMe" checked class="form-check-input me-2">
             <label for="rememberMe" class="form-check-label text-secondary small">
-              {{ '{mfa:remember_this}'|trans }}
+              {{ '{mfa:remember_this}'|trans({'%days%': remember_me_days}) }}
             </label>
           </div>
         </div>
