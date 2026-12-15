@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "01d33f8b55ae01404aec1fbf6addaea6",
+    "content-hash": "0d30c655dabce4a80b6baee84b32cbf9",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -3338,16 +3338,16 @@
         },
         {
             "name": "sil-org/idp-id-broker-php-client",
-            "version": "4.15.2",
+            "version": "4.15.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sil-org/idp-id-broker-php-client.git",
-                "reference": "df455b7fef63b603af47580048c0529116c15db5"
+                "reference": "9d4bd1aca9c5a893fc7c793a6a8d0e841aa38504"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sil-org/idp-id-broker-php-client/zipball/df455b7fef63b603af47580048c0529116c15db5",
-                "reference": "df455b7fef63b603af47580048c0529116c15db5",
+                "url": "https://api.github.com/repos/sil-org/idp-id-broker-php-client/zipball/9d4bd1aca9c5a893fc7c793a6a8d0e841aa38504",
+                "reference": "9d4bd1aca9c5a893fc7c793a6a8d0e841aa38504",
                 "shasum": ""
             },
             "require": {
@@ -3387,10 +3387,10 @@
             ],
             "support": {
                 "issues": "https://github.com/sil-org/idp-id-broker-php-client/issues",
-                "source": "https://github.com/sil-org/idp-id-broker-php-client/tree/4.15.2"
+                "source": "https://github.com/sil-org/idp-id-broker-php-client/tree/4.15.3"
             },
-            "time": "2026-12-11T02:41:52+00:00",
-            "published-time": "2026-12-11T02:43:11+00:00"
+            "time": "2026-12-15T01:36:18+00:00",
+            "published-time": "2026-12-15T01:36:48+00:00"
         },
         {
             "name": "sil-org/php-env",
