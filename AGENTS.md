@@ -47,7 +47,6 @@ Dependency updates:
 ```bash
 make depsupdate       # composer update via ./update-composer-deps.sh
 make jsdepsupdate      # npm update + re-copy the webauthn browser bundle
-make composershow      # regenerate installed-packages.json from locked composer deps
 ```
 
 `make certs` regenerates local DB certs via `db/make-db-cert.sh`.
