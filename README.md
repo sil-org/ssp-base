@@ -527,6 +527,22 @@ much information in case a user's password is compromised. If the returned array
 is empty, the provided fallback parameters will be used. Note: The fallback name
 will not be abbreviated.
 
+##### "Remember this browser" Feature
+
+The MFA prompt offers a "Remember this browser" checkbox. When checked, a
+successful MFA sets signed cookies that let the user skip the MFA prompt on that
+browser (after a successful password login) until the cookies expire.
+
+- `REMEMBER_ME_SECRET` (required) is the key used to sign the cookies.
+- `REMEMBER_ME_DURATION` (optional) sets how long the cookies last, as a relative
+  time string accepted by PHP's `strtotime()`, such as `+14 days` or `+2 weeks`.
+  Default: `+30 days`. An invalid or non-future value causes an error when the
+  MFA prompt is displayed. The checkbox label shows the duration rounded to whole
+  days (minimum 1).
+
+Changing `REMEMBER_ME_DURATION` does not affect cookies already issued; they keep
+the expiration they were created with.
+
 #### Why use an AuthProc for MFA?
 Based on...
 

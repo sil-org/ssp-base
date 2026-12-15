@@ -39,7 +39,10 @@ msgid "{error:password_required}"
 msgstr "비밀번호를 입력하세요."
 
 msgid "{error:invalid_login}"
-msgstr "해당 사용자 이름이나 비밀번호에 문제가 있습니다(또는 해당 계정이 비활성화되었습니다). 다시 시도하거나 조직의 지원 센터에 문의하세요."
+msgstr "해당 사용자 이름이나 비밀번호에 문제가 있습니다(또는 해당 계정이 비활성화되었습니다). 비밀번호를 잊으셨다면 비밀번호 찾기 링크를 클릭하세요. 계속 도움이 필요하면 지원 센터에 문의하세요."
+
+msgid "{error:invalid_login_forgot_link}"
+msgstr "비밀번호 찾기 링크"
 
 msgid "{error:need_to_set_acct_password}"
 msgstr "계정 설정을 완료하려면 비밀번호를 설정해야 합니다. 아래 비밀번호 찾기 링크를 이용해 주세요."
@@ -297,7 +300,7 @@ msgid "{mfa:button_copied}"
 msgstr "복사 됨 ✓"
 
 msgid "{mfa:remember_this}"
-msgstr "이 브라우저를 30일간 기억"
+msgstr "이 브라우저를 %days%일간 기억"
 
 msgid "{mfa:unsupported}"
 msgstr "이 브라우저에서는 지원되지 않습니다."

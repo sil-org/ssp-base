@@ -229,6 +229,7 @@ services:
       ID_BROKER_TRUSTED_IP_RANGES: "192.168.0.1/8"
       MFA_SETUP_URL: "https://pwmanager.local/module.php/saml/sp/login/mfa-idp?ReturnTo=/"
       REMEMBER_ME_SECRET: "12345"
+      REMEMBER_ME_DURATION: "+14 days"
       PROFILE_URL: "https://pwmanager.local/module.php/saml/sp/login/mfa-idp?ReturnTo=/"
       SECURE_COOKIE: "true"
       SHOW_SAML_ERRORS: "true"
