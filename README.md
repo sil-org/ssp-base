@@ -245,6 +245,13 @@ RUN cat /data/fr.material.po >> $SSP_PATH/modules/material/locales/fr/LC_MESSAGE
 RUN cat /data/ko.material.po >> $SSP_PATH/modules/material/locales/ko/LC_MESSAGES/material.po
 ```
 
+## robots.txt
+
+The image serves a `robots.txt` that disallows all crawling (`Disallow: /`).
+An IdP or Hub has nothing worth indexing, and crawlers that have collected
+SAML URLs would otherwise keep replaying them. To serve different rules,
+overwrite `$SSP_PATH/public/robots.txt` in your own Dockerfile.
+
 ## Custom Modules
 
 Several modules are included and active by default. The Authentication Process (AuthProc)

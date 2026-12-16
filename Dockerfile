@@ -63,6 +63,10 @@ COPY --chown=user modules/material/themes/material/silauth/* $SSP_PATH/modules/s
 
 # Copy in SSP override files
 COPY --chown=user dockerbuild/config/* $SSP_PATH/config/
+
+# Ask crawlers not to fetch anything; an IdP/hub has nothing worth indexing, and
+# crawlers otherwise keep replaying stale SAML URLs (e.g. for SPs since removed)
+COPY --chown=user dockerbuild/robots.txt $SSP_PATH/public/robots.txt
 COPY --chown=user dockerbuild/ssp-overrides/sp-php.patch sp-php.patch
 RUN <<EOT
     patch /data/vendor/simplesamlphp/simplesamlphp/modules/saml/src/Auth/Source/SP.php sp-php.patch
