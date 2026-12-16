@@ -38,3 +38,23 @@ $metadata['idp-good'] = [
     ],
     'IDPNamespace' => 'idpGood',
 ];
+
+$metadata['idp-with-splist'] = [
+    'SingleSignOnService' => [
+        [
+            'Binding' => 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect',
+            'Location' => 'http://idp-with-splist/saml2/idp/SSOService.php',
+        ],
+    ],
+    'SPList' => ['sp-listed', 'sp-listed-without-idp'],
+];
+
+$metadata['idp-excluded-by-default'] = [
+    'SingleSignOnService' => [
+        [
+            'Binding' => 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect',
+            'Location' => 'http://idp-excluded-by-default/saml2/idp/SSOService.php',
+        ],
+    ],
+    'excludeByDefault' => true,
+];

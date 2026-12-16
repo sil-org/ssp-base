@@ -1548,6 +1548,9 @@ $config = [
 ];
 
 if ($HUB_MODE) {
+    // refuse the login if the SP may not use the IdP that authenticated the user. Runs before all other filters.
+    $config['authproc.idp'][0] = 'sildisco:EnforceIdpForSp';
+
     // prefix the 'member' (urn:oid:2.5.4.31) attribute elements with idp.idp_name.
     $config['authproc.idp'][48] = 'sildisco:TagGroup';
     $config['authproc.idp'][49] = 'sildisco:AddIdp2NameId';

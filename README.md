@@ -800,11 +800,14 @@ the [Module Overview](./docs/overview.md) in the docs/ folder.
 Detailed documentation is in [Editing Authprocs](./docs/editing_authprocs.md) in the docs/ folder of this repo. Following is a
 brief summary:
 
-Two of the AuthProc filters are configured in the SimpleSAMLphp config.php file when the
+Three of the AuthProc filters are configured in the SimpleSAMLphp config.php file when the
 `HUB_MODE` variable is set to `true`:
 
 ```php
 if ($HUB_MODE) {
+    // refuse the login if the SP may not use the IdP that authenticated the user. Runs before all other filters.
+    $config['authproc.idp'][0] = 'sildisco:EnforceIdpForSp';
+
     // prefix the 'member' (urn:oid:2.5.4.31) attribute elements with idp.idp_name.
     $config['authproc.idp'][48] = 'sildisco:TagGroup';
     $config['authproc.idp'][49] = 'sildisco:AddIdp2NameId';

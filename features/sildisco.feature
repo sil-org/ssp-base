@@ -34,6 +34,20 @@ Feature: SIL IdP discovery (sildisco) module
     And I log in using my "IDP 1" credentials
     Then I should end up at my intended destination on SP3
 
+  Scenario: Bypassing the discovery page works for an IdP that is allowed for the SP (control for the next scenario)
+    Given I go to the SP1 login page
+    When I bypass the discovery page and choose "IDP 2" directly
+    And I log in using my "IDP 2" credentials if prompted
+    Then I should end up at my intended destination on SP1
+
+  Scenario: Refuse an IdP that is not allowed for the SP, even when bypassing the discovery page
+    Given I go to the SP3 login page
+    And I should not see an "IDP 2" tile
+    When I bypass the discovery page and choose "IDP 2" directly
+    And I log in using my "IDP 2" credentials if prompted
+    Then I should have been refused by the Hub
+    And I should not be logged in to SP3
+
   @sessionRevocation
   Scenario: Require login after the IdP session is revoked, even with an existing Hub session
     Given I have authenticated with IDP2 for SP1
