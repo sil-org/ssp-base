@@ -123,7 +123,6 @@ services:
     volumes:
       - ./composer.json:/data/composer.json
       - ./composer.lock:/data/composer.lock
-      - ./installed-packages.json:/data/installed-packages.json
       - ./development/update-composer-deps.sh:/data/update-composer-deps.sh
       - ./vendor:/data/vendor
       - composer-cache:/composer
