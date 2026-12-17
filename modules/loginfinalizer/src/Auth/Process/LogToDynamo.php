@@ -49,14 +49,23 @@ class LogToDynamo extends ProcessingFilter
 
     public function process(array &$state): void
     {
-        if (!$this->isConfigured()) {
-            return;
-        }
-
         // Build the log item inside the try too, so a failure anywhere in
         // audit logging can never block the login itself.
         try {
             $logContents = $this->buildLogContents($state);
+
+            $appLogContents = $logContents;
+            unset(
+                $appLogContents['CN'],
+                $appLogContents['EduPersonPrincipalName'],
+                $appLogContents['ID'],
+                $appLogContents['ExpiresAt']
+            );
+            Logger::notice('loginfinalizer: login ' . json_encode($appLogContents, JSON_UNESCAPED_SLASHES));
+
+            if (!$this->isConfigured()) {
+                return;
+            }
 
             $this->getDynamoDbClient()->putItem([
                 'TableName' => $this->dynamoLogTable,
