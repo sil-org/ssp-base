@@ -1,5 +1,9 @@
 The sildisco module includes a few Auth Procs that can be called from the `config.php` file or **SP or IdP metadata**.
 
+### EnforceIdpForSp.php
+
+Refuses the login if the SP may not use the IdP that authenticated the user, according to the `SPList`, `IDPList` and `excludeByDefault` metadata entries. See [The Hub](./the_hub.md). It must run on the Hub, and is enabled automatically when `HUB_MODE` is `true`.
+
 ### TagGroup.php
 
 Grabs the values of the `urn:oid:2.5.4.31` (member of) attribute and prepends them with `idp|<the_idp's_name>|`.
