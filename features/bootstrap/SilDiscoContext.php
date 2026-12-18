@@ -265,19 +265,6 @@ class SilDiscoContext extends FeatureContext
     }
 
     /**
-     * The Hub may refuse an IdP either before or after the user logs in there, so don't require a
-     * login prompt.
-     *
-     * @When I log in using my :idpName credentials if prompted
-     */
-    public function iLogInUsingMyIdpCredentialsIfPrompted(string $idpName): void
-    {
-        if (str_starts_with($this->getSession()->getCurrentUrl(), self::getIdpEntityId($idpName) . '/')) {
-            $this->iLogInUsingMyIdpCredentials($idpName);
-        }
-    }
-
-    /**
      * Ending up on the Hub shows that the Hub made the decision: a failed login would have left us
      * on the IdP, and a successful one would have taken us to the SP.
      *
@@ -295,7 +282,9 @@ JS);
             $this->getSession()->getCurrentUrl(),
             'The Hub did not refuse the login'
         );
-        $this->assertPageBodyContainsText('Error');
+        // The dev Hub shows error details (SHOW_SAML_ERRORS), so this proves that EnforceIdpForSp
+        // made the refusal, and not some other error.
+        $this->assertPageBodyContainsText('NOACCESS');
     }
 
     /**

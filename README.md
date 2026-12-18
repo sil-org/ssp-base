@@ -805,14 +805,15 @@ Three of the AuthProc filters are configured in the SimpleSAMLphp config.php fil
 
 ```php
 if ($HUB_MODE) {
-    // refuse the login if the SP may not use the IdP that authenticated the user. Runs before all other filters.
-    $config['authproc.idp'][0] = 'sildisco:EnforceIdpForSp';
-
     // prefix the 'member' (urn:oid:2.5.4.31) attribute elements with idp.idp_name.
     $config['authproc.idp'][48] = 'sildisco:TagGroup';
     $config['authproc.idp'][49] = 'sildisco:AddIdp2NameId';
 }
 ```
+
+`sildisco:EnforceIdpForSp` is registered at priority 0 after `/data/extra-config.php` is merged, so
+that an extra config can't replace it. If an extra config uses `authproc.idp` priority 0 for
+anything else, every request to the Hub fails with a configuration error.
 
 The `TrackIdps` AuthProc can be configured in saml20-idp-hosted.php:
 

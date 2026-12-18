@@ -1130,7 +1130,8 @@ $config = [
          * Saves the user's attributes before anything (notably core:AttributeLimit
          * at 50) removes the ones an SP isn't allowed to receive, so that
          * loginfinalizer:MarkLastLogin (900) and loginfinalizer:LogToDynamo (901)
-         * can still identify the user. Keep this the lowest-priority filter.
+         * can still identify the user. Keep this the lowest-priority filter, apart from
+         * sildisco:EnforceIdpForSp (0) on a Hub, which doesn't touch attributes.
          */
         1 => 'loginfinalizer:SnapshotAttributes',
 
@@ -1548,9 +1549,6 @@ $config = [
 ];
 
 if ($HUB_MODE) {
-    // refuse the login if the SP may not use the IdP that authenticated the user. Runs before all other filters.
-    $config['authproc.idp'][0] = 'sildisco:EnforceIdpForSp';
-
     // prefix the 'member' (urn:oid:2.5.4.31) attribute elements with idp.idp_name.
     $config['authproc.idp'][48] = 'sildisco:TagGroup';
     $config['authproc.idp'][49] = 'sildisco:AddIdp2NameId';
@@ -1563,4 +1561,20 @@ if (file_exists($extraConfigFile)) {
     if (is_array($extraConfig)) {
         $config = array_replace_recursive($config, $extraConfig);
     }
+}
+
+if ($HUB_MODE) {
+    /*
+     * Refuse the login if the SP may not use the IdP that authenticated the user (see
+     * docs/the_hub.md). This is registered after extra-config.php is merged, so that nothing can
+     * replace it unnoticed. Priority 0 runs it before every other filter in this file; a filter in
+     * the metadata with a negative priority would still run before it.
+     */
+    $enforceIdpForSp = 'sildisco:EnforceIdpForSp';
+    if (isset($config['authproc.idp'][0]) && $config['authproc.idp'][0] !== $enforceIdpForSp) {
+        throw new RuntimeException(
+            "authproc.idp priority 0 is reserved for $enforceIdpForSp when HUB_MODE is true"
+        );
+    }
+    $config['authproc.idp'][0] = $enforceIdpForSp;
 }
