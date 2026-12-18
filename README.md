@@ -800,7 +800,7 @@ the [Module Overview](./docs/overview.md) in the docs/ folder.
 Detailed documentation is in [Editing Authprocs](./docs/editing_authprocs.md) in the docs/ folder of this repo. Following is a
 brief summary:
 
-Two of the AuthProc filters are configured in the SimpleSAMLphp config.php file when the
+Three of the AuthProc filters are configured in the SimpleSAMLphp config.php file when the
 `HUB_MODE` variable is set to `true`:
 
 ```php
@@ -810,6 +810,10 @@ if ($HUB_MODE) {
     $config['authproc.idp'][49] = 'sildisco:AddIdp2NameId';
 }
 ```
+
+`sildisco:EnforceIdpForSp` is registered at priority 0 after `/data/extra-config.php` is merged, so
+that an extra config can't replace it. If an extra config uses `authproc.idp` priority 0 for
+anything else, every request to the Hub fails with a configuration error.
 
 The `TrackIdps` AuthProc can be configured in saml20-idp-hosted.php:
 

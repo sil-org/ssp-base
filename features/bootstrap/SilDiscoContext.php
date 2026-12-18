@@ -233,6 +233,79 @@ class SilDiscoContext extends FeatureContext
     }
 
     /**
+     * @Then I should not see an :idpName tile
+     */
+    public function iShouldNotSeeAnIdpTile(string $idpName): void
+    {
+        $this->waitForPage('module.php/sildisco/disco');
+
+        $tiles = $this->getSession()->getPage()->findAll('css', 'button[data-entityid]');
+        Assert::assertNotEmpty($tiles, 'Found no IdP tiles at all');
+        $entityIds = array_map(fn($tile) => $tile->getAttribute('data-entityid'), $tiles);
+        Assert::assertNotContains(self::getIdpEntityId($idpName), $entityIds);
+    }
+
+    /**
+     * Do what the discovery page does when a tile is clicked (return to the Hub with the chosen
+     * IdP's entity ID), but without the discovery page's check that the SP may use that IdP.
+     *
+     * @When I bypass the discovery page and choose :idpName directly
+     */
+    public function iBypassTheDiscoveryPageAndChooseDirectly(string $idpName): void
+    {
+        $this->waitForPage('module.php/sildisco/disco');
+
+        $query = parse_url($this->getSession()->getCurrentUrl(), PHP_URL_QUERY);
+        parse_str((string)$query, $discoParams);
+        Assert::assertStringContainsString('/saml/sp/discoResponse?AuthID=', $discoParams['return'] ?? '');
+
+        $this->visit($discoParams['return'] . '&' . http_build_query([
+            $discoParams['returnIDParam'] => self::getIdpEntityId($idpName),
+        ]));
+    }
+
+    /**
+     * Ending up on the Hub shows that the Hub made the decision: a failed login would have left us
+     * on the IdP, and a successful one would have taken us to the SP.
+     *
+     * @Then I should have been refused by the Hub
+     */
+    public function iShouldHaveBeenRefusedByTheHub(): void
+    {
+        // Let any redirects after the login finish.
+        $this->getSession()->wait(5000, <<<JS
+  document.readyState === "complete"
+  && (window.location.host === "ssp-hub.local" || window.location.href.includes("module.php/core/welcome"))
+JS);
+        Assert::assertStringStartsWith(
+            'https://ssp-hub.local/',
+            $this->getSession()->getCurrentUrl(),
+            'The Hub did not refuse the login'
+        );
+        // The dev Hub shows error details (SHOW_SAML_ERRORS), so this proves that EnforceIdpForSp
+        // made the refusal, and not some other error.
+        $this->assertPageBodyContainsText('NOACCESS');
+    }
+
+    /**
+     * An SP with a session skips the Hub and goes straight to its landing page, so being sent to the
+     * discovery page shows that there is no session. Only usable for SPs that have multiple IdPs.
+     *
+     * @Then I should not be logged in to :sp
+     */
+    public function iShouldNotBeLoggedInTo(string $sp): void
+    {
+        $this->iGoToTheSpLoginPage($sp);
+        $this->waitForPage('module.php/sildisco/disco');
+    }
+
+    private static function getIdpEntityId(string $idpName): string
+    {
+        // Turn "IDP 2" into "https://ssp-idp2.local"
+        return 'https://ssp-' . strtolower(str_replace(' ', '', $idpName)) . '.local';
+    }
+
+    /**
      * Asserts if we are on a particular SP's domain
      */
     private function assertIAmOn($sp)

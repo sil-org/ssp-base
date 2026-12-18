@@ -19,6 +19,9 @@ It is also used by the `TagGroup.php` Auth Proc to convert group names into the 
 ##### SPList
 In order to limit access to an IdP to only certain SP's, add an `'SPList'` array entry to the metadata for the IdP.  The values of this array should match the `entityid` values from the `sp-remote.php` metadata.
 
+##### Enforcement
+The discovery page only offers the IdPs that the SP is permitted to use, according to `SPList`, `IDPList` and `excludeByDefault`. After the user returns from the IdP, the `EnforceIdpForSp.php` Auth Proc checks the IdP that was actually used against the same rules, and refuses the login if it is not permitted. The user sees the Hub's generic error page (HTTP 403); only when `SHOW_SAML_ERRORS` is `true` does the page also show the `NOACCESS` error code. The Hub logs a warning beginning `EnforceIdpForSp: refused login`, naming the SP and the IdP. This is needed because the user's browser can ask the Hub for any IdP without using the discovery page. It is enabled automatically when `HUB_MODE` is `true`.
+
 ### Forced IdP discovery
 The `dockerbuild/ssp-overrides/sp-php.patch` file ensures that if an SP is allowed to access more than one IdP, then the user will be forced back to the IdP discovery page, even if they are already authenticated through one of those IdP's.
 
