@@ -68,7 +68,8 @@
 
                       <div>
                         <div class="fw-semibold text-body">
-                          {{ mfa.label is not empty ? mfa.label : mfa.data.label }}
+                          {% set type_name = mfa.type in ['webauthn', 'totp', 'backupcode'] ? ('{mfa:' ~ mfa.type ~ '_header}')|trans : mfa.type %}
+                          {{ mfa.label|default(mfa.data.label|default(type_name)) }}
                           {% if mfa.type == 'backupcode' %}
                             {{ '{review:remaining}'|trans({'%count%': mfa.data.count|default(0)}) }}
                           {% elseif mfa.type == 'webauthn' %}
