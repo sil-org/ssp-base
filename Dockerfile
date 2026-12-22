@@ -67,6 +67,10 @@ COPY --chown=user dockerbuild/config/* $SSP_PATH/config/
 # Ask crawlers not to fetch anything; an IdP/hub has nothing worth indexing, and
 # crawlers otherwise keep replaying stale SAML URLs (e.g. for SPs since removed)
 COPY --chown=user dockerbuild/robots.txt $SSP_PATH/public/robots.txt
+
+# Redirect for password managers, served by an alias in vhost.conf
+COPY --chown=user dockerbuild/well-known/ /data/well-known/
+
 COPY --chown=user dockerbuild/ssp-overrides/sp-php.patch sp-php.patch
 RUN <<EOT
     patch /data/vendor/simplesamlphp/simplesamlphp/modules/saml/src/Auth/Source/SP.php sp-php.patch

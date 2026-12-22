@@ -252,6 +252,12 @@ An IdP or Hub has nothing worth indexing, and crawlers that have collected
 SAML URLs would otherwise keep replaying them. To serve different rules,
 overwrite `$SSP_PATH/public/robots.txt` in your own Dockerfile.
 
+## Change-password URL
+
+Password managers use the [well-known URL for changing passwords](https://web.dev/articles/change-password-url),
+`/.well-known/change-password`, to send a user to the page where they can change their password. This image redirects
+that path to the URL in `PASSWORD_CHANGE_URL`. If that is not set, as on a hub, it responds with a 404.
+
 ## Custom Modules
 
 Several modules are included and active by default. The Authentication Process (AuthProc)
